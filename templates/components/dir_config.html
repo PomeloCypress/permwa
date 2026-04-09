@@ -1,0 +1,115 @@
+<div
+  class="bg-slate-900 rounded-2xl shadow-xl border border-slate-800 p-6 relative overflow-hidden"
+>
+  <div
+    class="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full blur-3xl -z-10"
+  ></div>
+  <h2 class="text-sm font-bold text-white mb-4 flex items-center gap-2">
+    <i class="fa-solid fa-folder-tree text-emerald-400"></i> 2. 配置工作目录
+  </h2>
+  <div class="space-y-4">
+    <div>
+      <label class="block text-xs text-slate-400 mb-2"
+        >输入视频目录 (Input Dir)</label
+      >
+      <div class="flex gap-2">
+        <input
+          type="text"
+          id="inputDir"
+          placeholder="请输入或点击右侧选择..."
+          class="flex-1 bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-emerald-400 font-mono text-sm focus:outline-none focus:border-pink-500 transition-colors"
+        />
+        <button
+          onclick="pickFolder('inputDir')"
+          class="bg-slate-800 hover:bg-slate-700 text-white px-4 rounded-lg font-bold transition-colors border border-slate-700 whitespace-nowrap text-sm flex items-center gap-2 shrink-0"
+        >
+          <i class="fa-regular fa-folder-open"></i> 浏览
+        </button>
+      </div>
+    </div>
+    <div>
+      <label class="block text-xs text-slate-400 mb-2"
+        >输出保存目录 (Output Dir) - 留空则默认在源目录生成</label
+      >
+      <div class="flex gap-2">
+        <input
+          type="text"
+          id="outputDir"
+          placeholder="留空默认: [输入目录]/preview_output"
+          class="flex-1 bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-pink-400 font-mono text-sm focus:outline-none focus:border-pink-500 transition-colors"
+        />
+        <button
+          onclick="pickFolder('outputDir')"
+          class="bg-slate-800 hover:bg-slate-700 text-white px-4 rounded-lg font-bold transition-colors border border-slate-700 whitespace-nowrap text-sm flex items-center gap-2 shrink-0"
+        >
+          <i class="fa-regular fa-folder-open"></i> 浏览
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  async function pickFolder(inputId) {
+    if (window.AppStore.isProcessing)
+      return alert("正在处理任务，请稍后再操作！");
+    const btn = document.querySelector(
+      `button[onclick="pickFolder('${inputId}')"]`,
+    );
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 唤醒中';
+    btn.disabled = true;
+
+    try {
+      const res = await fetch("/api/pick_folder", { method: "POST" });
+      const data = await res.json();
+      if (data.success && data.path) {
+        document.getElementById(inputId).value = data.path;
+        if (inputId === "inputDir") scanDir(); // 自动触发扫描
+      }
+    } catch (e) {
+      alert("弹窗调用超时，请手动输入路径。");
+    }
+    btn.innerHTML = originalHtml;
+    btn.disabled = false;
+  }
+
+  async function scanDir() {
+    if (window.AppStore.isProcessing) return;
+    const inputDir = document.getElementById("inputDir").value.trim();
+    if (!inputDir) return;
+
+    // 调用其他组件暴露的方法进行 UI 更新
+    if (typeof setQueueLoading === "function") setQueueLoading();
+
+    try {
+      const res = await fetch("/api/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: inputDir }),
+      });
+      const data = await res.json();
+
+      if (!data.success) {
+        if (typeof renderQueueError === "function")
+          renderQueueError(data.error);
+        return;
+      }
+
+      // 更新全局状态
+      window.AppStore.files = data.files;
+      window.AppStore.selected.clear();
+      window.AppStore.status = {};
+      window.AppStore.files.forEach(
+        (f) => (window.AppStore.status[f] = "pending"),
+      );
+
+      // 触发其他组件重新渲染
+      if (typeof renderFileList === "function") renderFileList();
+      if (typeof updateMasterButton === "function") updateMasterButton();
+    } catch (err) {
+      if (typeof renderQueueError === "function")
+        renderQueueError("网络断开，无法连接后台引擎。");
+    }
+  }
+</script>

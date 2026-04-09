@@ -1,0 +1,97 @@
+<div class="mt-auto pt-4">
+  <button
+    id="masterStartBtn"
+    disabled
+    onclick="startProcessing()"
+    class="w-full bg-slate-800 text-slate-500 py-4 rounded-xl font-bold cursor-not-allowed flex justify-center items-center gap-2 border border-slate-700/50 transition-all shadow-lg"
+  >
+    <i class="fa-solid fa-hand-pointer"></i> 请先在右侧列表勾选要处理的视频
+  </button>
+</div>
+
+<script>
+  function updateMasterButton() {
+    const store = window.AppStore;
+    const btn = document.getElementById("masterStartBtn");
+
+    if (store.isProcessing) {
+      btn.disabled = true;
+      btn.className =
+        "w-full mt-auto bg-pink-600 border border-pink-500 text-white py-4 rounded-xl font-bold cursor-not-allowed flex justify-center items-center gap-2 shadow-lg relative overflow-hidden";
+      btn.innerHTML =
+        '<i class="fa-solid fa-spinner fa-spin z-10 relative"></i> <span class="z-10 relative">引擎轰鸣中，请勿关闭页面...</span>';
+    } else if (store.selected.size > 0) {
+      btn.disabled = false;
+      btn.className =
+        "w-full mt-auto bg-emerald-600 hover:bg-emerald-500 text-white py-4 rounded-xl font-bold transition-all shadow-lg flex justify-center items-center gap-2";
+      const taskName =
+        store.taskType === "make_webp" ? "提取 WebP 动图" : "压制无声视频";
+      btn.innerHTML = `<i class="fa-solid fa-bolt"></i> 立即为这 ${store.selected.size} 个文件 ${taskName}`;
+    } else {
+      btn.disabled = true;
+      btn.className =
+        "w-full mt-auto bg-slate-800 text-slate-500 py-4 rounded-xl font-bold cursor-not-allowed flex justify-center items-center gap-2 border border-slate-700/50";
+      btn.innerHTML =
+        '<i class="fa-solid fa-hand-pointer"></i> 勾选右侧文件后开始处理';
+    }
+  }
+
+  async function startProcessing() {
+    const store = window.AppStore;
+    if (store.selected.size === 0 || store.isProcessing) return;
+
+    const inputDir = document.getElementById("inputDir").value.trim();
+    let outputDir = document.getElementById("outputDir").value.trim();
+    if (!outputDir)
+      outputDir =
+        inputDir +
+        (inputDir.includes("\\") ? "\\preview_output" : "/preview_output");
+
+    // 锁定全局状态
+    store.isProcessing = true;
+    document.getElementById("selectAllCheck").disabled = true;
+    updateMasterButton();
+
+    const queue = Array.from(store.selected);
+    for (const filename of queue) {
+      store.status[filename] = "processing";
+      if (typeof renderFileList === "function") renderFileList();
+
+      try {
+        const res = await fetch("/api/process", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            task_type: store.taskType,
+            input_dir: inputDir,
+            output_dir: outputDir,
+            filename: filename,
+          }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          store.status[filename] = "success";
+          store.selected.delete(filename);
+        } else {
+          store.status[filename] = "error: " + data.error;
+        }
+      } catch (e) {
+        store.status[filename] = "error: 网络断开";
+      }
+
+      if (typeof renderFileList === "function") renderFileList();
+    }
+
+    // 解除锁定
+    store.isProcessing = false;
+    document.getElementById("selectAllCheck").disabled = false;
+
+    const btn = document.getElementById("masterStartBtn");
+    btn.className =
+      "w-full mt-auto bg-blue-600 text-white py-4 rounded-xl font-bold flex justify-center items-center gap-2 transition-all";
+    btn.innerHTML =
+      '<i class="fa-solid fa-check-double"></i> 队列任务已全部处理完毕！';
+
+    setTimeout(updateMasterButton, 3000);
+  }
+</script>

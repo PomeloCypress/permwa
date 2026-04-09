@@ -1,0 +1,102 @@
+<!-- UI 结构 -->
+<div
+  class="bg-slate-900 rounded-2xl shadow-xl border border-slate-800 p-6 relative overflow-hidden"
+>
+  <div
+    class="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full blur-3xl -z-10"
+  ></div>
+  <h2 class="text-sm font-bold text-white mb-4 flex items-center gap-2">
+    <i class="fa-solid fa-layer-group text-blue-400"></i> 1. 选择处理业务
+  </h2>
+
+  <div class="grid grid-cols-1 gap-3">
+    <label
+      class="relative flex cursor-pointer rounded-xl border border-pink-500 ring-1 ring-pink-500 bg-slate-950 p-4 shadow-sm focus:outline-none transition-all hover:bg-slate-900 group task-option"
+    >
+      <input
+        type="radio"
+        name="task_type"
+        value="silent_video"
+        class="sr-only"
+        checked
+        onchange="handleTaskChange('silent_video', this)"
+      />
+      <span class="flex flex-1">
+        <span class="flex flex-col">
+          <span class="block text-sm font-bold text-white"
+            >🎬 转换全片无声视频</span
+          >
+          <span class="mt-1 flex items-center text-xs text-slate-500"
+            >NVENC 硬件极限压缩，画质完美体积暴降</span
+          >
+        </span>
+      </span>
+      <i
+        class="fa-solid fa-circle-check text-pink-500 drop-shadow-[0_0_8px_rgba(236,72,153,0.5)] absolute top-4 right-4 text-lg check-icon transition-colors"
+      ></i>
+    </label>
+
+    <label
+      class="relative flex cursor-pointer rounded-xl border border-slate-800 bg-slate-950 p-4 shadow-sm focus:outline-none transition-all hover:bg-slate-900 group task-option"
+    >
+      <input
+        type="radio"
+        name="task_type"
+        value="make_webp"
+        class="sr-only"
+        onchange="handleTaskChange('make_webp', this)"
+      />
+      <span class="flex flex-1">
+        <span class="flex flex-col">
+          <span class="block text-sm font-bold text-white"
+            >✨ 提取高清 WebP 动图</span
+          >
+          <span class="mt-1 flex items-center text-xs text-slate-500"
+            >纯图片序列，体积较大，仅作特殊场景兼容使用</span
+          >
+        </span>
+      </span>
+      <i
+        class="fa-solid fa-circle-check text-slate-600 absolute top-4 right-4 text-lg check-icon transition-colors"
+      ></i>
+    </label>
+  </div>
+</div>
+
+<!-- 🚀 本组件专属的 JS 逻辑 -->
+<script>
+  function handleTaskChange(type, element) {
+    // 1. 修改全局状态
+    window.AppStore.taskType = type;
+
+    // 2. 更新本地 UI
+    document.querySelectorAll(".task-option").forEach((el) => {
+      el.classList.remove(
+        "border-pink-500",
+        "ring-1",
+        "ring-pink-500",
+        "border-slate-800",
+      );
+      el.classList.add("border-slate-800");
+      el.querySelector(".check-icon").classList.remove(
+        "text-pink-500",
+        "drop-shadow-[0_0_8px_rgba(236,72,153,0.5)]",
+      );
+      el.querySelector(".check-icon").classList.add("text-slate-600");
+    });
+
+    const parent = element.closest(".task-option");
+    parent.classList.remove("border-slate-800");
+    parent.classList.add("border-pink-500", "ring-1", "ring-pink-500");
+    parent.querySelector(".check-icon").classList.remove("text-slate-600");
+    parent
+      .querySelector(".check-icon")
+      .classList.add(
+        "text-pink-500",
+        "drop-shadow-[0_0_8px_rgba(236,72,153,0.5)]",
+      );
+
+    // 3. 通知按钮组件更新文案 (跨组件通信)
+    if (typeof updateMasterButton === "function") updateMasterButton();
+  }
+</script>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Permwa 媒体工坊 Pro V4</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      .custom-scrollbar::-webkit-scrollbar {
+        height: 6px;
+        width: 6px;
+      }
+      .custom-scrollbar::-webkit-scrollbar-thumb {
+        background-color: #374151;
+        border-radius: 9999px;
+      }
+      input[type="checkbox"]:checked {
+        background-color: #db2777;
+        border-color: #db2777;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-slate-950 text-slate-300 font-sans min-h-screen p-4 md:p-8 flex flex-col"
+  >
+    <!-- 🚀 全局状态总线 (Store)：解决原生 JS 模块化通信痛点 -->
+    <script>
+      window.AppStore = {
+        taskType: "silent_video",
+        files: [], // 扫描出的所有文件
+        selected: new Set(), // 已勾选的文件
+        status: {}, // 文件执行状态
+        isProcessing: false, // 是否正在全局跑批处理
+      };
+    </script>
+
+    <div class="max-w-7xl mx-auto w-full flex-1">
+      <!-- 1. 引入顶部栏 -->
+      {% include 'components/header.html' %}
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <!-- 左侧：功能与控制区 -->
+        <div class="lg:col-span-5 space-y-6 flex flex-col">
+          <!-- 2. 引入任务选择器 -->
+          {% include 'components/task_selector.html' %}
+
+          <!-- 3. 引入目录配置面板 -->
+          {% include 'components/dir_config.html' %}
+
+          <!-- 4. 引入主控按钮 -->
+          {% include 'components/action_button.html' %}
+        </div>
+
+        <!-- 右侧：执行队列面板 -->
+        <div class="lg:col-span-7 flex flex-col h-[75vh]">
+          <!-- 5. 引入文件队列面板 -->
+          {% include 'components/queue.html' %}
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

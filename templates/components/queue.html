@@ -1,0 +1,127 @@
+<div
+  class="bg-slate-900 rounded-2xl shadow-xl border border-slate-800 h-full flex flex-col overflow-hidden relative"
+>
+  <div
+    class="bg-slate-950 p-4 border-b border-slate-800 flex justify-between items-center shrink-0 z-10"
+  >
+    <div class="flex items-center gap-4">
+      <label class="flex items-center gap-2 cursor-pointer group">
+        <input
+          type="checkbox"
+          id="selectAllCheck"
+          onchange="toggleSelectAll(event)"
+          disabled
+          class="w-4 h-4 text-pink-600 rounded bg-slate-900 border-slate-700 focus:ring-pink-600 focus:ring-2 cursor-pointer disabled:opacity-50"
+        />
+        <span
+          class="text-sm font-bold text-slate-300 group-hover:text-white transition-colors"
+          >全选 / 反选</span
+        >
+      </label>
+    </div>
+    <div class="flex items-center gap-3">
+      <span
+        class="text-xs text-slate-500 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800"
+      >
+        已选任务:
+        <span id="selectedCount" class="text-pink-500 font-bold text-sm mx-1"
+          >0</span
+        >
+        项
+      </span>
+    </div>
+  </div>
+
+  <ul
+    id="fileList"
+    class="flex-1 overflow-y-auto p-3 custom-scrollbar relative z-10 space-y-1.5"
+  >
+    <li
+      class="p-12 text-center text-slate-600 flex flex-col items-center justify-center h-full"
+    >
+      <i class="fa-regular fa-folder-open text-4xl mb-3 opacity-30"></i>
+      <p class="text-sm">请在左侧配置输入目录，系统将自动加载视频。</p>
+    </li>
+  </ul>
+</div>
+
+<script>
+  function setQueueLoading() {
+    document.getElementById("fileList").innerHTML =
+      '<li class="p-12 text-center flex flex-col items-center"><i class="fa-solid fa-spinner fa-spin text-emerald-500 text-4xl mb-4"></i><p class="text-slate-500 text-sm">检索视频中...</p></li>';
+    document.getElementById("selectAllCheck").disabled = true;
+    document.getElementById("selectAllCheck").checked = false;
+  }
+
+  function renderQueueError(msg) {
+    document.getElementById("fileList").innerHTML =
+      `<li class="p-12 text-center text-rose-500 bg-rose-500/10 rounded-xl m-4">${msg}</li>`;
+  }
+
+  function renderFileList() {
+    const store = window.AppStore;
+    const list = document.getElementById("fileList");
+
+    if (store.files.length === 0) {
+      list.innerHTML = `<li class="p-12 text-center border border-dashed border-slate-800 rounded-xl m-4"><p class="text-slate-500">未扫描到新视频。</p></li>`;
+      return;
+    }
+
+    document.getElementById("selectAllCheck").disabled = false;
+    document.getElementById("selectAllCheck").checked =
+      store.files.length > 0 && store.selected.size === store.files.length;
+    document.getElementById("selectedCount").innerText = store.selected.size;
+
+    list.innerHTML = store.files
+      .map((f) => {
+        const isSelected = store.selected.has(f);
+        const status = store.status[f];
+        let badge = "",
+          opClass = "opacity-100";
+
+        if (status === "processing")
+          badge =
+            '<span class="text-pink-500 font-bold text-xs bg-pink-500/10 px-3 py-1 rounded-full"><i class="fa-solid fa-cog fa-spin"></i> 处理中</span>';
+        else if (status === "success") {
+          badge =
+            '<span class="text-emerald-500 font-bold text-xs bg-emerald-500/10 px-3 py-1 rounded-full"><i class="fa-solid fa-check"></i> 完成</span>';
+          opClass = "opacity-50";
+        } else if (status.startsWith("error"))
+          badge = `<span class="text-rose-500 font-bold text-xs bg-rose-500/10 px-3 py-1 rounded-full cursor-help" title="${status}"><i class="fa-solid fa-xmark"></i> 失败</span>`;
+        else badge = '<span class="text-slate-600 text-xs">等待调度</span>';
+
+        return `
+                <li class="flex items-center justify-between p-3.5 hover:bg-slate-800 rounded-xl border ${isSelected ? "bg-slate-800/80 border-slate-700 shadow-sm" : "border-transparent"} ${opClass}" 
+                    onclick="toggleSelect('${f}')" style="cursor: ${store.isProcessing ? "not-allowed" : "pointer"}">
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <input type="checkbox" class="w-4 h-4 text-pink-600 rounded bg-slate-900 border-slate-700 pointer-events-none" ${isSelected ? "checked" : ""}>
+                        <span class="truncate text-sm ${isSelected ? "text-white font-bold" : "text-slate-400"} transition-colors"><i class="fa-solid fa-film text-slate-600 mr-2"></i>${f}</span>
+                    </div>
+                    <div class="shrink-0 ml-4">${badge}</div>
+                </li>
+            `;
+      })
+      .join("");
+  }
+
+  function toggleSelect(f) {
+    if (window.AppStore.isProcessing) return;
+    window.AppStore.selected.has(f)
+      ? window.AppStore.selected.delete(f)
+      : window.AppStore.selected.add(f);
+    renderFileList();
+    if (typeof updateMasterButton === "function") updateMasterButton();
+  }
+
+  function toggleSelectAll(e) {
+    if (window.AppStore.isProcessing) {
+      e.preventDefault();
+      return;
+    }
+    e.target.checked
+      ? window.AppStore.files.forEach((f) => window.AppStore.selected.add(f))
+      : window.AppStore.selected.clear();
+    renderFileList();
+    if (typeof updateMasterButton === "function") updateMasterButton();
+  }
+</script>

@@ -205,3 +205,21 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# ffmpeg
+ffmpeg.exe
+ffmpeg
+ffmpeg_temp.zip
+
+# 业务输出目录与视频文件
+preview_output/
+output_silent/
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.ts
+*.wmv
+*.gif
+*.webp
+
